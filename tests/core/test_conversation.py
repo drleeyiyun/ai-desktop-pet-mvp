@@ -78,3 +78,23 @@ def test_llm_failure_does_not_append_assistant_message() -> None:
     assert result.assistant_text == ""
     assert result.error == "LLM request failed: network down"
     assert [message.role for message in service.history] == ["user"]
+
+
+def test_tts_failure_keeps_assistant_message_and_returns_error() -> None:
+    class BrokenTTS:
+        def synthesize(self, text: str) -> bytes:
+            raise RuntimeError("tts down")
+
+    service = ConversationService(
+        make_config(),
+        FakeLLM("[emotion:happy] Nice to see you."),
+        BrokenTTS(),
+    )
+
+    result = service.send_user_message("Hello")
+
+    assert result.assistant_text == "Nice to see you."
+    assert result.emotion == "happy"
+    assert result.audio is None
+    assert result.error == "TTS request failed: tts down"
+    assert [message.role for message in service.history] == ["user", "assistant"]
