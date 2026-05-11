@@ -1,0 +1,18 @@
+from dataclasses import dataclass
+from typing import Protocol
+
+
+@dataclass(frozen=True)
+class ChatMessage:
+    role: str
+    content: str
+
+
+class LLMPort(Protocol):
+    def complete(self, messages: list[ChatMessage]) -> str:
+        raise NotImplementedError
+
+
+class TTSPort(Protocol):
+    def synthesize(self, text: str) -> bytes:
+        raise NotImplementedError
