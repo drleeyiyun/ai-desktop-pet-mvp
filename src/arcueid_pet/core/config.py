@@ -2,10 +2,20 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field, HttpUrl, TypeAdapter, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
 
 
 class LLMConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     base_url: str
     api_key: str
     model: str
@@ -13,6 +23,8 @@ class LLMConfig(BaseModel):
 
 
 class TTSConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     endpoint: str
     voice: str
     format: Literal["wav", "mp3"] = "wav"
@@ -26,6 +38,8 @@ class TTSConfig(BaseModel):
 
 
 class CharacterConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     id: str
     display_name: str
     system_prompt: str
