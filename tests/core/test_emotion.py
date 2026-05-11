@@ -6,6 +6,7 @@ def test_extracts_supported_emotion_and_visible_text() -> None:
 
     assert result.emotion == "happy"
     assert result.visible_text == "Hello there!"
+    assert result.raw_text == "[emotion:happy] Hello there!"
 
 
 def test_falls_back_when_tag_is_missing() -> None:
@@ -13,6 +14,13 @@ def test_falls_back_when_tag_is_missing() -> None:
 
     assert result.emotion == "neutral"
     assert result.visible_text == "Hello there!"
+
+
+def test_does_not_parse_emotion_tag_in_middle_of_text() -> None:
+    result = parse_emotion("Hello [emotion:happy] there!", {"neutral", "happy"}, "neutral")
+
+    assert result.emotion == "neutral"
+    assert result.visible_text == "Hello [emotion:happy] there!"
 
 
 def test_falls_back_and_removes_unsupported_tag() -> None:
