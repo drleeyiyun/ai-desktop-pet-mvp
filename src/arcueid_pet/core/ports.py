@@ -16,3 +16,8 @@ class LLMPort(Protocol):
 class TTSPort(Protocol):
     def synthesize(self, text: str) -> bytes:
         raise NotImplementedError
+
+
+class VisionDescribePort(Protocol):
+    def describe_screen(self, *, image_jpeg: bytes, user_instruction: str) -> str:
+        ...
