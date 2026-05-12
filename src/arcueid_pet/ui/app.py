@@ -7,10 +7,14 @@ from PySide6.QtWidgets import QApplication
 from arcueid_pet.adapters.gptsovits_api_v2_tts import GptSoVitsApiV2TTSAdapter
 from arcueid_pet.adapters.http_tts import HttpTTSAdapter
 from arcueid_pet.adapters.openai_chat import OpenAIChatAdapter
+from arcueid_pet.adapters.openai_vision_describe import OpenAIVisionDescribeAdapter
+from arcueid_pet.adapters.qt_screen_capture import QtPrimaryScreenCapture
 from arcueid_pet.core.config import load_character_config
 from arcueid_pet.core.conversation import ConversationService
+from arcueid_pet.core.scene_reaction_policy import SceneReactionPolicy
 from arcueid_pet.ui.main_window import MainWindow
 from arcueid_pet.ui.qt_audio import QtAudioPlayer
+from arcueid_pet.ui.vision_reaction_controller import VisionReactionController
 
 
 def run_app(argv: list[str] | None = None) -> int:
@@ -27,7 +31,36 @@ def run_app(argv: list[str] | None = None) -> int:
         tts = HttpTTSAdapter(character.tts)
     conversation = ConversationService(character, llm, tts)
 
+    vision_controller: VisionReactionController | None = None
+    if character.vision is not None and character.vision.enabled:
+        vision_cfg = character.vision
+        policy = SceneReactionPolicy(
+            min_seconds_between_auto_replies=vision_cfg.min_seconds_between_auto_replies,
+            max_auto_replies_per_hour=vision_cfg.max_auto_replies_per_hour,
+            similarity_skip_threshold=0.93,
+        )
+        capture = QtPrimaryScreenCapture(
+            vision_cfg.capture_mode,
+            status_callback=lambda _m: None,
+        )
+        vision_adapter = OpenAIVisionDescribeAdapter(character.llm, vision_cfg)
+        vision_controller = VisionReactionController(
+            character,
+            conversation,
+            capture,
+            vision_adapter,
+            policy,
+        )
+
     app = QApplication(sys.argv if argv is None else ["arcueid-pet", *argv])
-    window = MainWindow(character, conversation, QtAudioPlayer(), project_root)
+    window = MainWindow(
+        character,
+        conversation,
+        QtAudioPlayer(),
+        project_root,
+        vision_controller=vision_controller,
+    )
     window.show()
+    if vision_controller is not None:
+        vision_controller.start()
     return app.exec()

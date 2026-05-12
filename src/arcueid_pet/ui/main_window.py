@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
+    QCheckBox,
     QLabel,
     QLineEdit,
     QMainWindow,
@@ -14,7 +17,11 @@ from PySide6.QtWidgets import (
 )
 
 from arcueid_pet.core.config import CharacterConfig
+from arcueid_pet.core.conversation import ConversationResult
 from arcueid_pet.core.portrait import resolve_portrait_path
+
+if TYPE_CHECKING:
+    from arcueid_pet.ui.vision_reaction_controller import VisionReactionController
 
 _PORTRAIT_MAX = 480
 
@@ -36,12 +43,14 @@ class MainWindow(QMainWindow):
         conversation: ConversationLike,
         audio_player: AudioLike,
         project_root: Path,
+        vision_controller: VisionReactionController | None = None,
     ) -> None:
         super().__init__()
         self.character = character
         self.conversation = conversation
         self.audio_player = audio_player
         self.project_root = project_root
+        self._vision_controller = vision_controller
 
         self.setWindowTitle(f"Arcueid Pet - {character.display_name}")
 
@@ -62,6 +71,21 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout()
         layout.addWidget(self.portrait_label)
         layout.addWidget(self.chat_log)
+
+        if vision_controller is not None:
+            self._vision_checkbox = QCheckBox("Screen reactions")
+            self._vision_checkbox.setChecked(True)
+            self._vision_checkbox.toggled.connect(self._on_vision_checkbox_toggled)
+            self._vision_status_label = QLabel("")
+            self._vision_status_label.setWordWrap(True)
+            vision_controller.status_message.connect(self._vision_status_label.setText)
+            vision_controller.reaction_ready.connect(self._on_vision_reaction_ready)
+            layout.addWidget(self._vision_checkbox)
+            layout.addWidget(self._vision_status_label)
+        else:
+            self._vision_checkbox = None
+            self._vision_status_label = None
+
         layout.addWidget(self.input_box)
         layout.addWidget(self.send_button)
 
@@ -93,6 +117,21 @@ class MainWindow(QMainWindow):
         self.portrait_label.setText("")
         self.portrait_label.setPixmap(scaled)
 
+    def append_chat_line(self, text: str) -> None:
+        self.chat_log.append(text)
+
+    def apply_conversation_result(self, result: ConversationResult) -> None:
+        if result.error:
+            self.chat_log.append(f"Error: {result.error}")
+            return
+        self._present_assistant_turn(result)
+
+    def _present_assistant_turn(self, result: ConversationResult) -> None:
+        self._update_portrait(result.emotion)
+        self.chat_log.append(f"{self.character.display_name}: {result.assistant_text}")
+        if result.audio:
+            self.audio_player.play(result.audio)
+
     def _send_message(self) -> None:
         text = self.input_box.text().strip()
         if not text:
@@ -105,7 +144,25 @@ class MainWindow(QMainWindow):
             self.chat_log.append(f"Error: {result.error}")
             return
 
-        self._update_portrait(result.emotion)
-        self.chat_log.append(f"{self.character.display_name}: {result.assistant_text}")
-        if result.audio:
-            self.audio_player.play(result.audio)
+        self._present_assistant_turn(result)
+
+    def _on_vision_checkbox_toggled(self, checked: bool) -> None:
+        if self._vision_controller is None:
+            return
+        if checked:
+            self._vision_controller.start()
+        else:
+            self._vision_controller.stop()
+
+    def _on_vision_reaction_ready(
+        self, digest_preview: str, result: ConversationResult
+    ) -> None:
+        if self._vision_status_label is not None and result.error:
+            self._vision_status_label.setText(result.error)
+        if result.error:
+            self.chat_log.append(f"Error: {result.error}")
+            return
+        self.chat_log.append(f"You (scene): {digest_preview}")
+        self._present_assistant_turn(result)
+        if self._vision_status_label is not None:
+            self._vision_status_label.setText("")
