@@ -4,6 +4,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
+from arcueid_pet.adapters.gptsovits_api_v2_tts import GptSoVitsApiV2TTSAdapter
 from arcueid_pet.adapters.http_tts import HttpTTSAdapter
 from arcueid_pet.adapters.openai_chat import OpenAIChatAdapter
 from arcueid_pet.core.config import load_character_config
@@ -20,7 +21,10 @@ def run_app(argv: list[str] | None = None) -> int:
     project_root = Path.cwd()
     character = load_character_config(project_root / args.character)
     llm = OpenAIChatAdapter(character.llm)
-    tts = HttpTTSAdapter(character.tts)
+    if character.tts.provider == "gptsovits_api_v2":
+        tts = GptSoVitsApiV2TTSAdapter(character.tts)
+    else:
+        tts = HttpTTSAdapter(character.tts)
     conversation = ConversationService(character, llm, tts)
 
     app = QApplication(sys.argv if argv is None else ["arcueid-pet", *argv])

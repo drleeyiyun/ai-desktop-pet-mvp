@@ -1,9 +1,15 @@
 from pathlib import Path
+import base64
 
 from PySide6.QtCore import Qt
 
 from arcueid_pet.core.config import CharacterConfig
 from arcueid_pet.ui.main_window import MainWindow
+
+# 1x1 PNG (valid) for pixmap load tests
+_MINI_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 def make_config() -> CharacterConfig:
@@ -50,10 +56,18 @@ class FakeAudio:
         self.played = audio
 
 
-def test_main_window_sends_message_and_displays_reply(qtbot) -> None:
+def test_main_window_sends_message_and_displays_reply(qtbot, tmp_path: Path) -> None:
+    assets = tmp_path / "assets" / "characters" / "nanami"
+    assets.mkdir(parents=True)
+    for name in ("neutral", "happy"):
+        (assets / f"{name}.png").write_bytes(_MINI_PNG)
+
     audio = FakeAudio()
-    window = MainWindow(make_config(), FakeService(), audio, project_root=Path("/app"))
+    window = MainWindow(make_config(), FakeService(), audio, project_root=tmp_path)
     qtbot.addWidget(window)
+
+    pm0 = window.portrait_label.pixmap()
+    assert pm0 is not None and not pm0.isNull()
 
     window.input_box.setText("Hello")
     qtbot.mouseClick(window.send_button, Qt.MouseButton.LeftButton)
@@ -61,3 +75,5 @@ def test_main_window_sends_message_and_displays_reply(qtbot) -> None:
     assert "Hello" in window.chat_log.toPlainText()
     assert "Nice to see you." in window.chat_log.toPlainText()
     assert audio.played == b"audio-bytes"
+    pm1 = window.portrait_label.pixmap()
+    assert pm1 is not None and not pm1.isNull()

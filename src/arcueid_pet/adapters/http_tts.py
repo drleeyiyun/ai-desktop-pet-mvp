@@ -14,7 +14,7 @@ class HttpTTSAdapter(TTSPort):
             self._config.endpoint,
             json={
                 "text": text,
-                "voice": self._config.voice,
+                "voice": self._config.voice or "",
                 "format": self._config.format,
             },
         )
