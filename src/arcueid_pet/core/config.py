@@ -22,6 +22,23 @@ class LLMConfig(BaseModel):
     timeout_seconds: float = Field(default=30.0, gt=0)
 
 
+class VisionConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    capture_interval_seconds: float = Field(default=60.0, gt=0, le=3600.0)
+    capture_mode: Literal["full_screen", "foreground_window"] = "full_screen"
+    max_edge_px: int = Field(default=1024, ge=256, le=4096)
+    jpeg_quality: int = Field(default=80, ge=40, le=95)
+    min_seconds_between_auto_replies: float = Field(default=90.0, gt=0)
+    max_auto_replies_per_hour: int = Field(default=12, ge=1, le=120)
+    scene_system_prompt: str = (
+        "You describe what is visible on the user's screen for a desktop pet. "
+        "Reply with at most 4 short sentences, no markdown, no JSON."
+    )
+    digest_max_chars: int = Field(default=500, ge=80, le=2000)
+
+
 class GptSoVitsApiV2Params(BaseModel):
     """GPT-SoVITS: ``api_v2`` HTTP, legacy ``api.py`` HTTP, or Gradio WebUI (``gradio_client``)."""
 
@@ -117,6 +134,7 @@ class CharacterConfig(BaseModel):
     portraits: dict[str, str]
     tts: TTSConfig
     llm: LLMConfig
+    vision: VisionConfig | None = None
 
     @model_validator(mode="after")
     def validate_emotions(self) -> "CharacterConfig":
