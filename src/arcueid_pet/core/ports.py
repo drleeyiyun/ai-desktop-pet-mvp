@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from PySide6.QtGui import QImage
+
 
 @dataclass(frozen=True)
 class ChatMessage:
@@ -20,4 +22,9 @@ class TTSPort(Protocol):
 
 class VisionDescribePort(Protocol):
     def describe_screen(self, *, image_jpeg: bytes, user_instruction: str) -> str:
+        ...
+
+
+class ScreenCapturePort(Protocol):
+    def capture_primary_screen_image(self) -> QImage:
         ...
