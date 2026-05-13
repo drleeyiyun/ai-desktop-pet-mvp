@@ -33,4 +33,13 @@ tts:
 llm:
   base_url: https://api.deepseek.com
   api_key: sk-592611ba79e346199d356ce8c40ce1cf
-  model: deepseek-v4-flash
+  model: deepseek-chat
+# 屏幕识别：要出现窗口里的开关，至少需要下面 vision 段。
+# 聊天用顶层 llm；截屏描述单独走 vision.llm（建议 Qwen-VL，与纯文本/实时模型分开）。
+# 若识屏总在说桌宠/IDE：游戏或直播在副屏时把 capture_screen_index 设为 1（多显示器时按需调整）。
+vision:
+  enabled: true
+  llm:
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key: sk-bd9c53eb0668459ba927b149272ab5c3
+    model: qwen-vl-plus

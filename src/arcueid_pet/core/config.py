@@ -28,15 +28,28 @@ class VisionConfig(BaseModel):
     enabled: bool = False
     capture_interval_seconds: float = Field(default=60.0, gt=0, le=3600.0)
     capture_mode: Literal["full_screen", "foreground_window"] = "full_screen"
+    capture_screen_index: int = Field(
+        default=0,
+        ge=0,
+        le=32,
+        description="Which display to capture (0 = first in QGuiApplication.screens(), often primary).",
+    )
     max_edge_px: int = Field(default=1024, ge=256, le=4096)
     jpeg_quality: int = Field(default=80, ge=40, le=95)
     min_seconds_between_auto_replies: float = Field(default=90.0, gt=0)
     max_auto_replies_per_hour: int = Field(default=12, ge=1, le=120)
     scene_system_prompt: str = (
-        "You describe what is visible on the user's screen for a desktop pet. "
-        "Reply with at most 4 short sentences, no markdown, no JSON."
+        "You describe this monitor screenshot for a desktop pet assistant. "
+        "Prioritize large, central content the user is likely focused on: games, video or live streams, "
+        "browsers, documents, or IDEs. Do not fixate on small floating windows, narrow sidebars, or a tiny "
+        "desktop pet widget unless they clearly occupy most of the frame. At most 4 short sentences, "
+        "no markdown, no JSON."
     )
     digest_max_chars: int = Field(default=500, ge=80, le=2000)
+    llm: LLMConfig | None = Field(
+        default=None,
+        description="Screen describe only; chat uses top-level character llm when set.",
+    )
 
 
 class GptSoVitsApiV2Params(BaseModel):

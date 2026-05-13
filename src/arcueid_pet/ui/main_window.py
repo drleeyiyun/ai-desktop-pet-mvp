@@ -72,14 +72,24 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.portrait_label)
         layout.addWidget(self.chat_log)
 
-        if vision_controller is not None:
-            self._vision_checkbox = QCheckBox("Screen reactions")
-            self._vision_checkbox.setChecked(True)
-            self._vision_checkbox.toggled.connect(self._on_vision_checkbox_toggled)
+        # Show the row whenever the character YAML includes a `vision:` block (even if
+        # `vision.enabled` is false — then the controller is absent and the box is disabled).
+        if character.vision is not None:
+            self._vision_checkbox = QCheckBox("屏幕识别 (Screen reactions)")
+            self._vision_checkbox.setObjectName("vision_reactions_checkbox")
             self._vision_status_label = QLabel("")
             self._vision_status_label.setWordWrap(True)
-            vision_controller.status_message.connect(self._vision_status_label.setText)
-            vision_controller.reaction_ready.connect(self._on_vision_reaction_ready)
+            if vision_controller is not None:
+                self._vision_checkbox.setChecked(True)
+                self._vision_checkbox.toggled.connect(self._on_vision_checkbox_toggled)
+                vision_controller.status_message.connect(self._vision_status_label.setText)
+                vision_controller.reaction_ready.connect(self._on_vision_reaction_ready)
+            else:
+                self._vision_checkbox.setChecked(False)
+                self._vision_checkbox.setEnabled(False)
+                self._vision_status_label.setText(
+                    "已在配置中关闭。将 vision.enabled 设为 true 并重启应用后可用。"
+                )
             layout.addWidget(self._vision_checkbox)
             layout.addWidget(self._vision_status_label)
         else:

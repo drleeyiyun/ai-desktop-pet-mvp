@@ -16,18 +16,26 @@ Required fields:
 
 - `system_prompt`: character persona and emotion-tag instruction
 - `portraits`: one static PNG path per configured emotion
-- `llm.base_url`, `llm.api_key`, `llm.model`: OpenAI-compatible LLM settings
+- `llm.base_url`, `llm.api_key`, `llm.model`: OpenAI-compatible LLM settings for **chat** (Send box). Use the API host only (e.g. `https://api.deepseek.com` or `https://dashscope.aliyuncs.com/compatible-mode/v1`); you may also paste a full `…/chat/completions` URL—either form works.
 - `tts.endpoint`, `tts.voice`, `tts.format`: generic HTTP TTS (`tts.provider: http_simple`, default), or GPT-SoVITS (`tts.provider: gptsovits_api_v2` with `tts.gptsovits_api_v2`). Use **`server_api: api_v2`** for `api_v2.py` (`POST /tts`, weight `GET`s), **`server_api: api_legacy`** for `api.py` (`GET /set_model`, `POST /`), or **`server_api: gradio_http`** for the **Gradio WebUI port** (uses `gradio_client` to call `/get_tts_wav`; optional `gradio_gpt_choice` / `gradio_sovits_choice` must match the **dropdown labels** in the UI, not `.ckpt` paths—custom checkpoints must be selected in the browser first). Typical Gradio port is **9872**; raw `api_v2.py` is often **9880** unless you pass `-p`.
 
 The MVP expects assistant replies to start with one tag such as `[emotion:happy]`.
 
 ## Screen reactions (vision)
 
-Optional **periodic screen reaction** loop: the app captures the primary display, encodes a **JPEG in memory only** (no screenshot files written by default), and calls the same OpenAI-compatible `POST …/chat/completions` endpoint as chat using `llm.base_url`, `llm.api_key`, and **`llm.model`**. Use a **vision-capable** model on that `base_url`; text-only models will error when an image is sent.
+Optional **periodic screen reaction** loop: the app captures the primary display, encodes a **JPEG in memory only** (no screenshot files written by default), and calls an OpenAI-compatible `POST …/chat/completions` with **`image_url`** content. By default it uses the character’s top-level **`llm`**. Set optional **`vision.llm`** to use a **different** endpoint for screen describe only (e.g. keep **`llm`** on DeepSeek for chat and put **Alibaba DashScope** OpenAI-compatible `base_url` + a **Qwen-VL** `model` under **`vision.llm`** for screen reactions).
 
-**Privacy:** frames are not saved to disk unless you add that yourself elsewhere. **Pause** without editing YAML: uncheck **Screen reactions** in the pet window (when `vision.enabled` is true in config). **Cost / tokens:** each cycle sends image + text to your provider—expect usage charges and larger token counts; tune `capture_interval_seconds`, `min_seconds_between_auto_replies`, and `max_auto_replies_per_hour` accordingly.
+**DeepSeek:** `https://api.deepseek.com` models such as **`deepseek-v4-flash`** and **`deepseek-v4-pro`** are **text-only** on the chat API; sending a screen image returns **400**. Use top-level **`llm`** for DeepSeek chat and **`vision.llm`** for a vision-capable provider, or switch **`llm`** entirely.
 
-**`capture_mode`:** `full_screen` grabs the primary screen. `foreground_window` is **not implemented** yet: the first capture shows a **one-time** status that it falls back to full-screen capture, then behaves like `full_screen`.
+**Privacy:** frames are not saved to disk unless you add that yourself elsewhere. **Pause** without editing YAML: uncheck **屏幕识别 (Screen reactions)** in the pet window (when `vision.enabled` is true in config). **Cost / tokens:** each cycle sends image + text to your provider—expect usage charges and larger token counts; tune `capture_interval_seconds`, `min_seconds_between_auto_replies`, and `max_auto_replies_per_hour` accordingly.
+
+The pet window shows that toggle **only if** the character YAML contains a `vision:` object. You can ship `vision.enabled: false` so the row is visible but inactive until you flip it to `true` and restart.
+
+**Chat vs vision LLM:** manual chat always uses **top-level `llm` only**. `vision.llm` is used **only** for the screen digest request, then the pet’s reply still goes through the same chat `ConversationService` (top-level `llm`). If errors mention DashScope on a message you typed, the **saved** character file still has DashScope under top-level `llm`, or the app was started from a different working directory / `--character` path than the file you edited—save the YAML and restart.
+
+**`capture_mode`:** `full_screen` grabs one display (see `capture_screen_index`). `foreground_window` is **not implemented** yet: the first capture shows a **one-time** status that it falls back to full-screen capture, then behaves like `full_screen`.
+
+If reactions always sound like your IDE or the pet window, the JPEG may be dominated by those windows on the **captured** monitor—try `capture_screen_index` for the monitor where the game/stream runs, or temporarily minimize the pet / widen the game to fill more of the frame.
 
 ### `vision` block (character YAML)
 
@@ -38,16 +46,22 @@ Optional `vision` object on the character file (see `VisionConfig` in `src/arcue
 | `enabled` | Master switch for the feature (default `false`). |
 | `capture_interval_seconds` | Seconds between capture attempts (`> 0`, max 3600). |
 | `capture_mode` | `full_screen` or `foreground_window` (latter falls back; see above). |
+| `capture_screen_index` | Which monitor to capture: `0` = first entry in Qt’s screen list (often primary), `1` = second monitor, etc., clamped if out of range. Use when games or streams run on a non-primary display. |
 | `max_edge_px` | Longest image edge after downscale before JPEG (256–4096). |
 | `jpeg_quality` | JPEG quality (40–95). |
 | `min_seconds_between_auto_replies` | Minimum gap between auto-replies after a digest passes policy. |
 | `max_auto_replies_per_hour` | Hard cap on auto-replies per rolling hour (1–120). |
 | `scene_system_prompt` | System message for the vision describe request. |
 | `digest_max_chars` | Max characters kept from the model’s scene digest (80–2000). |
+| `llm` | Optional nested `base_url` / `api_key` / `model` / `timeout_seconds` (same shape as top-level `llm`). When set, **only** the screen-describe request uses it; chat + TTS still use top-level `llm`. |
 
-Example:
+Example (chat on DeepSeek, screen on DashScope Qwen-VL):
 
 ```yaml
+llm:
+  base_url: https://api.deepseek.com
+  api_key: ${YOUR_DEEPSEEK_KEY}
+  model: deepseek-v4-flash
 vision:
   enabled: true
   capture_interval_seconds: 60
@@ -58,7 +72,13 @@ vision:
   max_auto_replies_per_hour: 12
   scene_system_prompt: "Describe what is on screen briefly for a desktop pet."
   digest_max_chars: 500
+  llm:
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key: ${YOUR_DASHSCOPE_KEY}
+    model: qwen-vl-plus
 ```
+
+Omit `vision.llm` to reuse top-level `llm` for both chat and screen describe (must be vision-capable if `vision.enabled` is true).
 
 ## Run
 

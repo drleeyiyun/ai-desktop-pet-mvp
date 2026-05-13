@@ -1,6 +1,7 @@
 import json
 
 import httpx
+import pytest
 
 from arcueid_pet.adapters.openai_vision_describe import OpenAIVisionDescribeAdapter
 from arcueid_pet.core.config import LLMConfig, VisionConfig
@@ -52,3 +53,40 @@ def test_truncates_to_digest_max_chars() -> None:
     ad = OpenAIVisionDescribeAdapter(llm, vision, client=client)
     out = ad.describe_screen(image_jpeg=b"\xff\xd8\xff", user_instruction="?")
     assert out == "x" * 80
+
+
+def test_http_error_surfaces_body_and_deepseek_hint() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"message": "image not supported"}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    llm = LLMConfig(
+        base_url="https://api.deepseek.com",
+        api_key="k",
+        model="deepseek-v4-flash",
+    )
+    vision = VisionConfig(enabled=True)
+    ad = OpenAIVisionDescribeAdapter(llm, vision, client=client)
+    with pytest.raises(RuntimeError, match="400") as exc:
+        ad.describe_screen(image_jpeg=b"\xff\xd8\xff", user_instruction="?")
+    msg = str(exc.value)
+    assert "DeepSeek" in msg
+    assert "text-only" in msg
+    assert "image not supported" in msg
+
+
+def test_http_error_without_deepseek_hint() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, text="bad request")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    llm = LLMConfig(
+        base_url="https://api.openai.com/v1",
+        api_key="k",
+        model="gpt-4o-mini",
+    )
+    vision = VisionConfig(enabled=True)
+    ad = OpenAIVisionDescribeAdapter(llm, vision, client=client)
+    with pytest.raises(RuntimeError, match="400") as exc:
+        ad.describe_screen(image_jpeg=b"\xff\xd8\xff", user_instruction="?")
+    assert "DeepSeek" not in str(exc.value)

@@ -24,7 +24,7 @@ def run_app(argv: list[str] | None = None) -> int:
 
     project_root = Path.cwd()
     character = load_character_config(project_root / args.character)
-    llm = OpenAIChatAdapter(character.llm)
+    llm = OpenAIChatAdapter(character.llm.model_copy(deep=True))
     if character.tts.provider == "gptsovits_api_v2":
         tts = GptSoVitsApiV2TTSAdapter(character.tts)
     else:
@@ -42,8 +42,10 @@ def run_app(argv: list[str] | None = None) -> int:
         capture = QtPrimaryScreenCapture(
             vision_cfg.capture_mode,
             status_callback=lambda _m: None,
+            screen_index=vision_cfg.capture_screen_index,
         )
-        vision_adapter = OpenAIVisionDescribeAdapter(character.llm, vision_cfg)
+        describe_llm = vision_cfg.llm if vision_cfg.llm is not None else character.llm
+        vision_adapter = OpenAIVisionDescribeAdapter(describe_llm, vision_cfg)
         vision_controller = VisionReactionController(
             character,
             conversation,

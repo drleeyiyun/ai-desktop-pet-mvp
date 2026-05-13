@@ -1,5 +1,6 @@
 import httpx
 
+from arcueid_pet.adapters.openai_compat_url import openai_chat_completions_url
 from arcueid_pet.core.config import LLMConfig
 from arcueid_pet.core.ports import ChatMessage, LLMPort
 
@@ -10,7 +11,7 @@ class OpenAIChatAdapter(LLMPort):
         self._client = client or httpx.Client(timeout=config.timeout_seconds)
 
     def complete(self, messages: list[ChatMessage]) -> str:
-        url = self._config.base_url.rstrip("/") + "/chat/completions"
+        url = openai_chat_completions_url(self._config.base_url)
         response = self._client.post(
             url,
             headers={"Authorization": f"Bearer {self._config.api_key}"},

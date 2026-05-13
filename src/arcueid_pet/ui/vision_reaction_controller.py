@@ -13,7 +13,8 @@ SCENE_USER_PREFIX = "[Scene observation]\n"
 _DIGEST_PREVIEW_MAX = 120
 
 _VISION_DESCRIBE_INSTRUCTION = (
-    "Describe what is visible on the user's screen for their desktop pet."
+    "Describe the main content on this monitor image (game, stream, browser, editor, etc.). "
+    "If a small desktop pet window is visible, mention it only briefly; focus on what fills most of the screen."
 )
 
 
