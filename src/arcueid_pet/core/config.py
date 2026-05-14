@@ -22,6 +22,32 @@ class LLMConfig(BaseModel):
     timeout_seconds: float = Field(default=30.0, gt=0)
 
 
+class McpServerConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
+    command: str = Field(min_length=1)
+    args: list[str] = Field(default_factory=list)
+    env: dict[str, str] | None = None
+
+
+class McpConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    max_tool_rounds: int = Field(default=8, ge=1, le=64)
+    servers: list[McpServerConfig] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_enabled_and_names(self) -> Self:
+        if self.enabled and not self.servers:
+            raise ValueError("mcp.enabled requires at least one mcp.servers entry")
+        names = [s.name for s in self.servers]
+        if len(names) != len(set(names)):
+            raise ValueError("mcp.servers: duplicate server name")
+        return self
+
+
 class VisionConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -148,6 +174,7 @@ class CharacterConfig(BaseModel):
     tts: TTSConfig
     llm: LLMConfig
     vision: VisionConfig | None = None
+    mcp: McpConfig | None = None
 
     @model_validator(mode="after")
     def validate_emotions(self) -> "CharacterConfig":

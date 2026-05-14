@@ -1,6 +1,6 @@
 # Arcueid Pet
 
-Arcueid Pet is a Python/PySide AI desktop pet MVP. Phase 1 supports local character config, OpenAI-compatible text chat, emotion-tag portrait switching, and HTTP TTS audio generation.
+Arcueid Pet is a Python/PySide AI desktop pet MVP. Phase 1 supports local character config, OpenAI-compatible text chat (optional **MCP tool loop**), emotion-tag portrait switching, and HTTP TTS audio generation.
 
 ## Setup
 
@@ -80,6 +80,35 @@ vision:
 
 Omit `vision.llm` to reuse top-level `llm` for both chat and screen describe (must be vision-capable if `vision.enabled` is true).
 
+## MCP tools (optional)
+
+When **`mcp.enabled`** is `true`, the pet starts **stdio MCP servers** from your character YAML, exposes their tools to the chat model (OpenAI-style `tools` / `tool_calls`), and runs a bounded tool loop before TTS. **Browser / search / fetch** behavior comes from **which MCP servers you configure** (for example fetch or browser automation servers distributed for MCP)—the pet does not bundle Chrome automation by itself.
+
+**Security:** each server is a **subprocess running as your user**; only add commands you trust. **Provider support:** your `llm` endpoint must accept `tools` and `tool_calls` in the same way as OpenAI’s Chat Completions API; not every host supports this.
+
+### `mcp` block (character YAML)
+
+| Field | Role |
+|--------|------|
+| `enabled` | When `true`, starts servers and enables the tool loop for chat (including vision-driven auto-replies). |
+| `max_tool_rounds` | Max assistant↔tool cycles per user message (1–64, default 8). |
+| `servers` | List of `{ name, command, args, env? }`. `name` must match `^[a-zA-Z0-9_-]+$` and be unique; it is prefixed onto tool names (`name__toolname`) for OpenAI. |
+
+Example (commented—adjust commands for your OS and trust model):
+
+```yaml
+# mcp:
+#   enabled: true
+#   max_tool_rounds: 8
+#   servers:
+#     - name: fetch
+#       command: uvx
+#       args: ["mcp-server-fetch"]   # example only; install/configure separately
+#       env: {}
+```
+
+If MCP fails to start, the app still opens; a one-line error is appended to the chat log and chat continues **without** tools.
+
 ## Run
 
 ```bash
@@ -96,7 +125,7 @@ uv run pytest
 
 Included:
 
-- local YAML character configuration
+- optional MCP stdio tool loop for chat (see **MCP tools** below)
 - PySide portrait and chat UI
 - OpenAI-compatible LLM adapter
 - emotion tag parser

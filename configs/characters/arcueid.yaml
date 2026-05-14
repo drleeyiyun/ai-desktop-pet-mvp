@@ -43,3 +43,16 @@ vision:
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
     api_key: sk-bd9c53eb0668459ba927b149272ab5c3
     model: qwen-vl-plus
+mcp:
+  enabled: true
+  max_tool_rounds: 8
+  servers:
+    # --- 1. DuckDuckGo 搜索服务 (无需 Key) ---
+    - name: duckduckgo-search
+      command: uvx
+      args: ["duckduckgo-mcp-server"] 
+      
+    # --- 2. 网页正文提取服务 ---
+    - name: fetch
+      command: uvx
+      args: ["mcp-server-fetch"]

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication
 
 from arcueid_pet.adapters.gptsovits_api_v2_tts import GptSoVitsApiV2TTSAdapter
 from arcueid_pet.adapters.http_tts import HttpTTSAdapter
+from arcueid_pet.adapters.mcp_stdio_runtime import McpStdioRuntime
 from arcueid_pet.adapters.openai_chat import OpenAIChatAdapter
 from arcueid_pet.adapters.openai_vision_describe import OpenAIVisionDescribeAdapter
 from arcueid_pet.adapters.qt_screen_capture import QtPrimaryScreenCapture
@@ -29,7 +30,21 @@ def run_app(argv: list[str] | None = None) -> int:
         tts = GptSoVitsApiV2TTSAdapter(character.tts)
     else:
         tts = HttpTTSAdapter(character.tts)
-    conversation = ConversationService(character, llm, tts)
+    mcp_runtime = None
+    mcp_startup_error: str | None = None
+    if character.mcp is not None and character.mcp.enabled:
+        mcp_rt = McpStdioRuntime(character.mcp)
+        try:
+            mcp_rt.start()
+            mcp_runtime = mcp_rt
+        except Exception as exc:
+            mcp_startup_error = str(exc)
+            try:
+                mcp_rt.stop()
+            except Exception:
+                pass
+
+    conversation = ConversationService(character, llm, tts, mcp_runtime=mcp_runtime)
 
     vision_controller: VisionReactionController | None = None
     if character.vision is not None and character.vision.enabled:
@@ -63,6 +78,10 @@ def run_app(argv: list[str] | None = None) -> int:
         vision_controller=vision_controller,
     )
     window.show()
+    if mcp_startup_error is not None:
+        window.append_chat_line(f"Error: MCP startup failed: {mcp_startup_error}")
+    if mcp_runtime is not None:
+        app.aboutToQuit.connect(mcp_runtime.stop)
     if vision_controller is not None:
         vision_controller.start()
     return app.exec()
