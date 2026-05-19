@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -51,6 +51,7 @@ class MainWindow(QMainWindow):
         self.audio_player = audio_player
         self.project_root = project_root
         self._vision_controller = vision_controller
+        self._portrait_timers: list[QTimer] = []
 
         self.setWindowTitle(f"Arcueid Pet - {character.display_name}")
 
@@ -103,6 +104,29 @@ class MainWindow(QMainWindow):
         container.setLayout(layout)
         self.setCentralWidget(container)
 
+    def _cancel_portrait_timers(self) -> None:
+        for t in self._portrait_timers:
+            t.stop()
+            t.deleteLater()
+        self._portrait_timers.clear()
+
+    def _schedule_portrait_for_result(self, result: ConversationResult) -> None:
+        self._cancel_portrait_timers()
+        seq = getattr(result, "portrait_sequence", None)
+        if not seq:
+            self._update_portrait(result.emotion)
+            return
+        self._update_portrait(seq[0])
+        if len(seq) <= 1:
+            return
+        delay_ms = self.character.portrait_switch_delay_ms
+        for i, em in enumerate(seq[1:], start=1):
+            t = QTimer(self)
+            t.setSingleShot(True)
+            t.timeout.connect(lambda e=em: self._update_portrait(e))
+            t.start(delay_ms * i)
+            self._portrait_timers.append(t)
+
     def _portrait_path(self, emotion: str) -> Path:
         return resolve_portrait_path(
             emotion,
@@ -137,7 +161,7 @@ class MainWindow(QMainWindow):
         self._present_assistant_turn(result)
 
     def _present_assistant_turn(self, result: ConversationResult) -> None:
-        self._update_portrait(result.emotion)
+        self._schedule_portrait_for_result(result)
         self.chat_log.append(f"{self.character.display_name}: {result.assistant_text}")
         if result.audio:
             self.audio_player.play(result.audio)
@@ -147,6 +171,7 @@ class MainWindow(QMainWindow):
         if not text:
             return
         self.input_box.clear()
+        self._cancel_portrait_timers()
         self.chat_log.append(f"You: {text}")
 
         result = self.conversation.send_user_message(text)

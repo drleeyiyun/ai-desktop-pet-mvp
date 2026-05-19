@@ -171,6 +171,12 @@ class CharacterConfig(BaseModel):
     default_emotion: str
     emotions: list[str]
     portraits: dict[str, str]
+    portrait_switch_delay_ms: int = Field(
+        default=550,
+        ge=50,
+        le=15000,
+        description="Delay between portrait switches when multiple [emotion:…] tags appear.",
+    )
     tts: TTSConfig
     llm: LLMConfig
     vision: VisionConfig | None = None

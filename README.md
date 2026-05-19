@@ -15,11 +15,12 @@ Edit `configs/characters/nanami.yaml`.
 Required fields:
 
 - `system_prompt`: character persona and emotion-tag instruction
-- `portraits`: one static PNG path per configured emotion
+- `portraits`: one static PNG path per configured emotion (or extra poses; each key must appear in `emotions` and `portraits`)
+- optional `portrait_switch_delay_ms` (50–15000, default 550): gap between portrait frames when the model emits several `[emotion:…]` tags in one reply
 - `llm.base_url`, `llm.api_key`, `llm.model`: OpenAI-compatible LLM settings for **chat** (Send box). Use the API host only (e.g. `https://api.deepseek.com` or `https://dashscope.aliyuncs.com/compatible-mode/v1`); you may also paste a full `…/chat/completions` URL—either form works.
 - `tts.endpoint`, `tts.voice`, `tts.format`: generic HTTP TTS (`tts.provider: http_simple`, default), or GPT-SoVITS (`tts.provider: gptsovits_api_v2` with `tts.gptsovits_api_v2`). Use **`server_api: api_v2`** for `api_v2.py` (`POST /tts`, weight `GET`s), **`server_api: api_legacy`** for `api.py` (`GET /set_model`, `POST /`), or **`server_api: gradio_http`** for the **Gradio WebUI port** (uses `gradio_client` to call `/get_tts_wav`; optional `gradio_gpt_choice` / `gradio_sovits_choice` must match the **dropdown labels** in the UI, not `.ckpt` paths—custom checkpoints must be selected in the browser first). Typical Gradio port is **9872**; raw `api_v2.py` is often **9880** unless you pass `-p`.
 
-The MVP expects assistant replies to start with one tag such as `[emotion:happy]`.
+The MVP expects assistant replies to use `[emotion:…]` tags. You may place **multiple** tags in one reply; each tag switches the portrait after a short delay (`portrait_switch_delay_ms` on the character, default 550 ms). Tags are stripped before chat/TTS; only keys listed under `emotions` / `portraits` resolve to art—add new keys (e.g. `happy_wave`) to both lists when you add files.
 
 ## Screen reactions (vision)
 

@@ -1,20 +1,38 @@
 id: arcueid_local
 display_name: Arcueid
 system_prompt: >
-  你是月姬R中的角色爱尔奎特アルクェイド・ブリュンスタッド. Start each assistant reply with
-  exactly one emotion tag from this set: [emotion:neutral], [emotion:happy],
-  [emotion:sad], [emotion:surprised].然后根据情绪输出对应的话语。请用日语回答。
+  你是月姬R中的角色爱尔奎特アルクェイド・ブリュンスタッド. 请用日语回答。每条回复里按需使用一个或多个
+  `[emotion:…]` 标签（仅小写英文/数字/下划线，见下方列表），标签会被去掉后再显示与朗读；可用多个标签在一句中切换立绘。
+  标签集合：
+  neutral, happy, sad, surprised, conclusion, embarrassed, have_no_choice,
+  introducing_something, saying_one_thing_and_meaning_another, serious, stunned, think
 default_emotion: neutral
 emotions:
   - neutral
   - happy
   - sad
   - surprised
+  - conclusion
+  - embarrassed
+  - have_no_choice
+  - introducing_something
+  - saying_one_thing_and_meaning_another
+  - serious
+  - stunned
+  - think
 portraits:
   neutral: assets/characters/arcueid/neutral.png
   happy: assets/characters/arcueid/happy.png
   sad: assets/characters/arcueid/sad.png
   surprised: assets/characters/arcueid/surprised.png
+  conclusion: "assets/characters/arcueid/Conclusion.png"
+  embarrassed: assets/characters/arcueid/embarrassed.png
+  have_no_choice: "assets/characters/arcueid/have no choice.png"
+  introducing_something: "assets/characters/arcueid/Introducing something.png"
+  saying_one_thing_and_meaning_another: "assets/characters/arcueid/Saying one thing and meaning another.png"
+  serious: assets/characters/arcueid/serious.png
+  stunned: assets/characters/arcueid/Stunned.png
+  think: assets/characters/arcueid/think.png
 # TTS：与浏览器里的 GPT-SoVITS Gradio 页面「当前状态」联动（同一端口）。
 # 1）先在本机浏览器打开 endpoint 对应页面，在 WebUI 里选好 GPT/SoVITS 权重（如微调爱尔奎特）、参考音频等。
 # 2）下面不要写 gradio_gpt_choice / gradio_sovits_choice，桌宠会沿用你在浏览器里已选中的模型。
@@ -50,8 +68,8 @@ mcp:
     # --- 1. DuckDuckGo 搜索服务 (无需 Key) ---
     - name: duckduckgo-search
       command: uvx
-      args: ["duckduckgo-mcp-server"] 
-      
+      args: ["duckduckgo-mcp-server"]
+
     # --- 2. 网页正文提取服务 ---
     - name: fetch
       command: uvx

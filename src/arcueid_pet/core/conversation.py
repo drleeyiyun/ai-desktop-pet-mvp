@@ -20,6 +20,7 @@ class ConversationResult:
     emotion: str
     audio: bytes | None = None
     error: str | None = None
+    portrait_sequence: tuple[str, ...] | None = None
 
 
 @dataclass
@@ -130,10 +131,12 @@ class ConversationService:
                 emotion=parsed.emotion,
                 audio=None,
                 error=f"TTS request failed: {exc}",
+                portrait_sequence=parsed.portrait_sequence,
             )
 
         return ConversationResult(
             assistant_text=parsed.visible_text,
             emotion=parsed.emotion,
             audio=audio,
+            portrait_sequence=parsed.portrait_sequence,
         )

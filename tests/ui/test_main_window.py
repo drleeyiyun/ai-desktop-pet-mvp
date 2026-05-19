@@ -46,6 +46,7 @@ class FakeService:
             emotion = "happy"
             audio = b"audio-bytes"
             error = None
+            portrait_sequence = None
 
         return Result()
 
