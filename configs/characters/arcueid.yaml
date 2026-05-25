@@ -51,7 +51,7 @@ tts:
     prompt_text: ありがとう！ 限りある資源、わたしに使ってくれて嬉しいわ！
 llm:
   base_url: https://api.deepseek.com
-  api_key: ${YOUR_DEEPSEEK_KEY}
+  api_key: ${YOUR_DEEPSEEK_KEY} #填写你自己的API
   model: deepseek-chat
 # 屏幕识别：要出现窗口里的开关，至少需要下面 vision 段。
 # 聊天用顶层 llm；截屏描述单独走 vision.llm（建议 Qwen-VL，与纯文本/实时模型分开）。
@@ -60,7 +60,7 @@ vision:
   enabled: true
   llm:
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
-    api_key: ${YOUR_DASHSCOPE_KEY}
+    api_key: ${YOUR_DASHSCOPE_KEY} #填写你自己的API
     model: qwen-vl-plus
 mcp:
   enabled: true
