@@ -37,6 +37,7 @@ portraits:
 # 1）先在本机浏览器打开 endpoint 对应页面，在 WebUI 里选好 GPT/SoVITS 权重（如微调爱尔奎特）、参考音频等。
 # 2）下面不要写 gradio_gpt_choice / gradio_sovits_choice，桌宠会沿用你在浏览器里已选中的模型。
 # 3）ref_audio_path / prompt_text 须与参考音内容一致；合成语言用 prompt_lang / text_lang（ja→界面「日文」）。
+#    参考文案见同目录下 SV351_1_升级2(爱尔奎特).txt；相对路径以项目根为基准。
 tts:
   provider: gptsovits_api_v2
   endpoint: http://127.0.0.1:9872
@@ -44,13 +45,13 @@ tts:
   timeout_seconds: 120
   gptsovits_api_v2:
     server_api: gradio_http
-    ref_audio_path: C:/GPT-SoVITS/ReferenceAudioAndReferenceCorrespondingText/SV351_1_升级2.mp3
+    ref_audio_path: "assets/characters/arcueid/ReferenceAudioAndReferenceCorrespondingText/SV351_1_升级2.mp3"
     prompt_lang: ja
     text_lang: ja
     prompt_text: ありがとう！ 限りある資源、わたしに使ってくれて嬉しいわ！
 llm:
   base_url: https://api.deepseek.com
-  api_key: sk-592611ba79e346199d356ce8c40ce1cf
+  api_key: ${YOUR_DEEPSEEK_KEY}
   model: deepseek-chat
 # 屏幕识别：要出现窗口里的开关，至少需要下面 vision 段。
 # 聊天用顶层 llm；截屏描述单独走 vision.llm（建议 Qwen-VL，与纯文本/实时模型分开）。
@@ -59,7 +60,7 @@ vision:
   enabled: true
   llm:
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
-    api_key: sk-bd9c53eb0668459ba927b149272ab5c3
+    api_key: ${YOUR_DASHSCOPE_KEY}
     model: qwen-vl-plus
 mcp:
   enabled: true

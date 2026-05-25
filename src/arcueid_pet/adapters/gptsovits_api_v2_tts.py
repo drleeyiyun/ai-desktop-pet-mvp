@@ -68,6 +68,15 @@ def _get_weights_ok_legacy_set_model(response: httpx.Response) -> None:
         raise RuntimeError(f"GPT-SoVITS set_model rejected: {payload}")
 
 
+def _resolve_ref_audio_path(raw: str) -> str:
+    """Absolute path for APIs/Gradio; relative paths are resolved from ``Path.cwd()``."""
+
+    p = Path(raw)
+    if p.is_absolute():
+        return p.resolve().as_posix()
+    return (Path.cwd() / p).resolve().as_posix()
+
+
 class GptSoVitsApiV2TTSAdapter(TTSPort):
     """GPT-SoVITS: ``api_v2`` HTTP, legacy ``api.py`` HTTP, or local Gradio WebUI via ``gradio_client``."""
 
@@ -90,6 +99,9 @@ class GptSoVitsApiV2TTSAdapter(TTSPort):
         else:
             self._httpx = client or httpx.Client(timeout=config.timeout_seconds)
             self._apply_remote_weights_if_configured()
+
+    def _ref_audio_path_resolved(self) -> str:
+        return _resolve_ref_audio_path(self._params.ref_audio_path)
 
     def _apply_gradio_weights_if_configured(self) -> None:
         assert self._gradio is not None
@@ -137,7 +149,7 @@ class GptSoVitsApiV2TTSAdapter(TTSPort):
         assert self._gradio is not None
         p = self._params
         ref_payload: dict[str, object] = {
-            "path": p.ref_audio_path,
+            "path": self._ref_audio_path_resolved(),
             "meta": {"_type": "gradio.FileData"},
         }
         pl = _map_gradio_ui_language(p.prompt_lang)
@@ -172,7 +184,7 @@ class GptSoVitsApiV2TTSAdapter(TTSPort):
         assert self._httpx is not None
         if self._params.server_api == "api_legacy":
             body: dict[str, object] = {
-                "refer_wav_path": self._params.ref_audio_path,
+                "refer_wav_path": self._ref_audio_path_resolved(),
                 "prompt_text": self._params.prompt_text,
                 "prompt_language": _map_legacy_language(self._params.prompt_lang),
                 "text": text,
@@ -190,6 +202,7 @@ class GptSoVitsApiV2TTSAdapter(TTSPort):
             return response.content
 
         payload = self._params.to_request_body(text, media_type=self._config.format)
+        payload["ref_audio_path"] = self._ref_audio_path_resolved()
         response = self._httpx.post(_tts_post_url(self._config.endpoint), json=payload)
         response.raise_for_status()
         return response.content

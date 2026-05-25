@@ -1,8 +1,12 @@
 # Arcueid Pet
 
+**中文说明：** [README.zh-CN.md](README.zh-CN.md)
+
 Arcueid Pet is a Python/PySide AI desktop pet MVP. Phase 1 supports local character config, OpenAI-compatible text chat (optional **MCP tool loop**), emotion-tag portrait switching, and HTTP TTS audio generation.
 
 ## Setup
+
+On Windows, double-click **`install.bat`** once (requires `uv` on your PATH), or:
 
 ```bash
 uv sync --dev
@@ -111,6 +115,10 @@ Example (commented—adjust commands for your OS and trust model):
 If MCP fails to start, the app still opens; a one-line error is appended to the chat log and chat continues **without** tools.
 
 ## Run
+
+On Windows, after a one-time **`install.bat`**, double-click **`run.bat`** in the project root (the script `cd`s to its own folder). With no arguments, **`run.bat` prefers `configs/characters/arcueid.yaml` when that file exists**; otherwise it matches the app default (`nanami.yaml`). Pass flags through: `run.bat --character configs\characters\nanami.yaml`.
+
+If **`uv run` works in a terminal but `run.bat` fails when double-clicked**, Explorer often inherits a different **PATH** than your shell profile provides. The batch file tries common `uv.exe` install locations; if it still fails, add the folder containing `uv.exe` to your **user** PATH and sign out/in, or reinstall uv via the official installer. Errors pause the window so you can read the message.
 
 ```bash
 uv run arcueid-pet --character configs/characters/nanami.yaml
